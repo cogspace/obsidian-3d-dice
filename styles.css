@@ -4,6 +4,11 @@
 	margin-right: 2px;
 }
 
+/* Hide dice emoji when setting is disabled */
+.dice-emoji-hidden .dice-expression::before {
+	display: none;
+}
+
 .dice-expression {
 	cursor: pointer;
 	color: var(--text-accent);

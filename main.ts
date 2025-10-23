@@ -4,7 +4,6 @@ import {
 	PluginSettingTab,
 	Setting,
 	MarkdownPostProcessorContext,
-	Notice,
 } from "obsidian";
 import {
 	Decoration,
@@ -20,6 +19,8 @@ interface Obsidian3dDiceSettings {
 	// dice color
 	diceColor: string;
 	numberColor: string;
+	// dice emoji toggle
+	showDiceEmoji: boolean;
 }
 
 interface RollResult {
@@ -35,11 +36,12 @@ interface DiceSet {
 	total: number;
 }
 
-const diceRegex = /\d{0,2}d(100|20|12|10|8|6|4|3|2)([+-]\d+)?/g;
+const diceRegex = /[+-]\d+|\d{0,2}d(100|20|12|10|8|6|4|3|2)( ?[+-] ?\d+)?/g;
 
 const DEFAULT_SETTINGS: Obsidian3dDiceSettings = {
 	diceColor: "#5221a7",
 	numberColor: "#ffffff",
+	showDiceEmoji: true,
 };
 
 // Create a decoration mark for dice expressions
@@ -133,15 +135,13 @@ class Obsidian3dDiceSettingTab extends PluginSettingTab {
 		containerEl.createEl("h2", { text: "3D Dice Settings" });
 
 		containerEl.createEl("p", {
-			text: "Customize the appearance of your 3D dice. Changes take effect immediately when rolling dice.",
+			text: "Customize the appearance of your 3D dice",
 			cls: "setting-item-description",
 		});
 
 		new Setting(containerEl)
 			.setName("Dice Color")
-			.setDesc(
-				"Choose the main color for your dice body. This affects the overall appearance of the dice."
-			)
+			.setDesc("Choose the main color for your dice")
 			.addColorPicker((color) =>
 				color
 					.setValue(this.plugin.settings.diceColor)
@@ -155,9 +155,7 @@ class Obsidian3dDiceSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Number Color")
-			.setDesc(
-				"Choose the color for the numbers and dots on the dice faces. Make sure it contrasts well with the dice color."
-			)
+			.setDesc("Choose the color for the numbers on the dice faces")
 			.addColorPicker((color) =>
 				color
 					.setValue(this.plugin.settings.numberColor)
@@ -166,6 +164,19 @@ class Obsidian3dDiceSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 						await this.plugin.updateDiceColors();
 						this.updatePreview();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("Show Dice Emoji")
+			.setDesc("Show 🎲 emoji before dice expressions")
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.showDiceEmoji)
+					.onChange(async (value) => {
+						this.plugin.settings.showDiceEmoji = value;
+						await this.plugin.saveSettings();
+						this.plugin.updateDiceEmojiDisplay();
 					})
 			);
 
@@ -196,10 +207,6 @@ class Obsidian3dDiceSettingTab extends PluginSettingTab {
 
 		// Color presets section
 		containerEl.createEl("h2", { text: "Color Presets" });
-		containerEl.createEl("p", {
-			text: "Quick color combinations for different dice themes",
-			cls: "setting-item-description",
-		});
 
 		const presetsContainer = containerEl.createEl("div", {
 			cls: "dice-presets-container",
@@ -222,14 +229,16 @@ class Obsidian3dDiceSettingTab extends PluginSettingTab {
 			{ name: "Classic", dice: "#ffffff", numbers: "#000000" },
 			{ name: "Inverse", dice: "#000000", numbers: "#ffffff" },
 			{ name: "Ice Blue", dice: "#00ced1", numbers: "#ffffff" },
-			{ name: "Hacker", dice: "#1c1c1c", numbers: "#00ff00" },
-			{ name: "Toxic Waste", dice: "#39ff14", numbers: "#000000" },
 			{ name: "Commander", dice: "#003366", numbers: "#ffffff" },
 			{ name: "Bubblegum", dice: "#ff69b4", numbers: "#ffffff" },
 			{ name: "Sunflower", dice: "#ffeb3b", numbers: "#311d05ff" },
 			{ name: "Copper", dice: "#b87333", numbers: "#ffffff" },
 			{ name: "Steel", dice: "#708090", numbers: "#ffffff" },
 			{ name: "Lavender", dice: "#9966cc", numbers: "#ffffff" },
+			{ name: "Hacker", dice: "#1c1c1c", numbers: "#00ff00" },
+			{ name: "Biohazard", dice: "#39ff14", numbers: "#000000" },
+			{ name: "Cyberpunk", dice: "#ff00ff", numbers: "#00ffff" },
+			{ name: "Neon", dice: "#0f0f0f", numbers: "#ff1493" },
 		];
 
 		colorPresets.forEach((preset) => {
@@ -277,7 +286,6 @@ export default class DiceBoxPlugin extends Plugin {
 	async onload() {
 		await this.loadSettings();
 
-		// Add the settings tab
 		this.addSettingTab(new Obsidian3dDiceSettingTab(this.app, this));
 
 		// Markdown post processor to handle dice expressions in Reading mode
@@ -289,6 +297,9 @@ export default class DiceBoxPlugin extends Plugin {
 		this.registerEditorExtension(diceViewPlugin(this));
 
 		this.initDiceBox();
+
+		// Set initial dice emoji display state
+		this.updateDiceEmojiDisplay();
 
 		console.log("DiceBoxPlugin initialized");
 	}
@@ -302,7 +313,6 @@ export default class DiceBoxPlugin extends Plugin {
 			onRollComplete: (result: RollResult) => {
 				console.log("Dice roll results:", result);
 				const s = `${result.notation} = ${result.total}`;
-				new Notice(s);
 
 				this.resultDisplay.innerHTML = s;
 				this.resultDisplay.style.opacity = "1";
@@ -323,7 +333,6 @@ export default class DiceBoxPlugin extends Plugin {
 
 		this.resultDisplay = document.createElement("div");
 		this.resultDisplay.style.position = "absolute";
-		// center of the body
 		this.resultDisplay.style.top = "50%";
 		this.resultDisplay.style.left = "50%";
 		this.resultDisplay.style.transform = "translate(-50%, -50%)";
@@ -333,8 +342,6 @@ export default class DiceBoxPlugin extends Plugin {
 		this.resultDisplay.style.fontSize = "24px";
 		this.resultDisplay.style.borderRadius = "8px";
 		this.resultDisplay.style.zIndex = "9999999999999";
-		// this.resultDisplay.style.display = "none"; // hidden by default
-		this.resultDisplay.innerHTML = "d20 (19) + 12 = 31"; // example text
 		this.resultDisplay.style.transition = "opacity 0.5s";
 		this.resultDisplay.style.opacity = "0";
 		this.resultDisplay.style.pointerEvents = "none";
@@ -357,6 +364,10 @@ export default class DiceBoxPlugin extends Plugin {
 	}
 
 	rollDice(expression: string) {
+		// Handle bare modifier as d20 roll
+		if (/^[+-]\d+$/.test(expression)) {
+			expression = `d20${expression}`;
+		}
 		this.showDiceBox();
 		console.log("Rolling dice:", expression);
 		this.diceBox.roll(expression);
@@ -366,8 +377,6 @@ export default class DiceBoxPlugin extends Plugin {
 		element: HTMLElement,
 		context: MarkdownPostProcessorContext
 	) {
-		// Regex to match dice expressions like "d20", "2d6", "3d8+5", "1d4-2"
-
 		// Find all text nodes in the element
 		const walker = document.createTreeWalker(
 			element,
@@ -454,6 +463,15 @@ export default class DiceBoxPlugin extends Plugin {
 					foreground: this.settings.numberColor,
 				},
 			});
+		}
+	}
+
+	updateDiceEmojiDisplay() {
+		// Toggle the dice-emoji-hidden class on the body element
+		if (this.settings.showDiceEmoji) {
+			document.body.removeClass("dice-emoji-hidden");
+		} else {
+			document.body.addClass("dice-emoji-hidden");
 		}
 	}
 }
