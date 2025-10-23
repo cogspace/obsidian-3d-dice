@@ -9,3 +9,31 @@
 	color: var(--text-accent);
 	text-decoration: underline;
 }
+
+/* Settings panel styling */
+.dice-color-preview-setting {
+	border-bottom: none !important;
+	padding-bottom: 0 !important;
+}
+
+.dice-color-preview {
+	transition: all 0.2s ease;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.dice-color-preview:hover {
+	transform: scale(1.05);
+}
+
+.dice-presets-container {
+	margin: 15px 0;
+}
+
+.dice-preset-button {
+	transition: all 0.2s ease !important;
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.dice-preset-button:hover {
+	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2) !important;
+}
