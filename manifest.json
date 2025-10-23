@@ -3,8 +3,8 @@
 	"name": "3D Dice",
 	"version": "1.0.0",
 	"minAppVersion": "0.15.0",
-	"description": "Roll 3D dice in Obsidian notes.",
-	"author": "Cogspace",
+	"description": "Automatically turns dice expressions in your notes into links that roll 3D dice.",
+	"author": "Jon Molnar",
 	"authorUrl": "https://github.com/cogspace/obsidian-3d-dice",
 	"isDesktopOnly": false
 }
