@@ -4,7 +4,6 @@ import {
 	DecorationSet,
 	ViewPlugin,
 	ViewUpdate,
-	WidgetType,
 } from "@codemirror/view";
 import { RangeSetBuilder } from "@codemirror/state";
 // @ts-ignore
@@ -25,32 +24,20 @@ interface DiceSet {
 	total: number;
 }
 
-const diceRegex = /\d{0,2}d(100|20|12|10|8|6|4|3|2)(\s*[+-]\s*\d+)?/g;
+const diceRegex = /\d{0,2}d(100|20|12|10|8|6|4|3|2)( ?[+-] ?\d+)?/g;
 
 const DEFAULT_SETTINGS: Obsidian3dDiceSettings = {};
 
-// Widget to make dice expressions clickable in Live Preview
-class DiceWidget extends WidgetType {
-	constructor(private diceExpression: string, private plugin: DiceBoxPlugin) {
-		super();
-	}
-
-	toDOM() {
-		const span = document.createElement("span");
-		span.textContent = `🎲${this.diceExpression}`;
-		span.style.cursor = "pointer";
-		span.style.color = "var(--text-accent)";
-		span.style.textDecoration = "underline";
-		span.title = "Click to roll " + this.diceExpression;
-
-		span.addEventListener("click", (e) => {
-			e.preventDefault();
-			this.plugin.rollDice(this.diceExpression);
-		});
-
-		return span;
-	}
-}
+// Create a decoration mark for dice expressions
+const createDiceMark = (plugin: DiceBoxPlugin, diceExpression: string) =>
+	Decoration.mark({
+		class: "dice-expression",
+		attributes: {
+			title: "Click to roll " + diceExpression,
+			style: "cursor: pointer; color: var(--text-accent); text-decoration: underline;",
+			"data-dice": diceExpression,
+		},
+	});
 
 // ViewPlugin to detect and decorate dice expressions in Live Preview
 const diceViewPlugin = (plugin: DiceBoxPlugin) =>
@@ -60,12 +47,26 @@ const diceViewPlugin = (plugin: DiceBoxPlugin) =>
 
 			constructor(view: any) {
 				this.decorations = this.buildDecorations(view);
+				this.setupClickHandler(view);
 			}
 
 			update(update: ViewUpdate) {
 				if (update.docChanged || update.viewportChanged) {
 					this.decorations = this.buildDecorations(update.view);
 				}
+			}
+
+			setupClickHandler(view: any) {
+				view.dom.addEventListener("click", (e: MouseEvent) => {
+					const target = e.target as HTMLElement;
+					if (target.classList.contains("dice-expression")) {
+						e.preventDefault();
+						const diceExpression = target.getAttribute("data-dice");
+						if (diceExpression) {
+							plugin.rollDice(diceExpression);
+						}
+					}
+				});
 			}
 
 			buildDecorations(view: any) {
@@ -81,9 +82,7 @@ const diceViewPlugin = (plugin: DiceBoxPlugin) =>
 						builder.add(
 							start,
 							end,
-							Decoration.replace({
-								widget: new DiceWidget(match[0], plugin),
-							})
+							createDiceMark(plugin, match[0])
 						);
 					}
 				}
