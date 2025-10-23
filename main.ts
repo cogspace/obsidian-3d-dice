@@ -9,7 +9,11 @@ import { RangeSetBuilder } from "@codemirror/state";
 // @ts-ignore
 import DiceBox from "@3d-dice/dice-box-threejs";
 
-interface Obsidian3dDiceSettings {}
+interface Obsidian3dDiceSettings {
+	// dice color
+	diceColor: string;
+	numberColor: string;
+}
 
 interface RollResult {
 	sets: DiceSet[];
@@ -24,9 +28,12 @@ interface DiceSet {
 	total: number;
 }
 
-const diceRegex = /\d{0,2}d(100|20|12|10|8|6|4|3|2)( ?[+-] ?\d+)?/g;
+const diceRegex = /\d{0,2}d(100|20|12|10|8|6|4|3|2)([+-]\d+)?/g;
 
-const DEFAULT_SETTINGS: Obsidian3dDiceSettings = {};
+const DEFAULT_SETTINGS: Obsidian3dDiceSettings = {
+	diceColor: "#5221a7",
+	numberColor: "#ffffff",
+};
 
 // Create a decoration mark for dice expressions
 const createDiceMark = (plugin: DiceBoxPlugin, diceExpression: string) =>
@@ -34,7 +41,6 @@ const createDiceMark = (plugin: DiceBoxPlugin, diceExpression: string) =>
 		class: "dice-expression",
 		attributes: {
 			title: "Click to roll " + diceExpression,
-			style: "cursor: pointer; color: var(--text-accent); text-decoration: underline;",
 			"data-dice": diceExpression,
 		},
 	});
@@ -119,6 +125,10 @@ export default class DiceBoxPlugin extends Plugin {
 
 	async initDiceBox() {
 		this.diceBox = new DiceBox("body", {
+			theme_customColorset: {
+				background: this.settings.diceColor,
+				foreground: this.settings.numberColor,
+			},
 			onRollComplete: (result: RollResult) => {
 				console.log("Dice roll results:", result);
 				const s = `${result.notation} = ${result.total}`;
@@ -224,10 +234,8 @@ export default class DiceBoxPlugin extends Plugin {
 					// Create clickable link for the dice expression
 					const link = document.createElement("a");
 
-					link.textContent = `🎲${match[0]}`;
-					link.style.cursor = "pointer";
-					link.style.color = "var(--text-accent)";
-					link.style.textDecoration = "underline";
+					link.textContent = match[0];
+					link.className = "dice-expression";
 
 					link.addEventListener("click", (e) => {
 						e.preventDefault();

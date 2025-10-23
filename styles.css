@@ -1,8 +1,11 @@
-/*
+/* Dice expression styling */
+.dice-expression::before {
+	content: "🎲";
+	margin-right: 2px;
+}
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
-
-If your plugin does not need CSS, delete this file.
-
-*/
+.dice-expression {
+	cursor: pointer;
+	color: var(--text-accent);
+	text-decoration: underline;
+}
