@@ -265,26 +265,6 @@ class Obsidian3dDiceSettingTab extends PluginSettingTab {
 				this.display(); // Refresh the settings display to update color pickers
 			});
 		});
-
-		new Setting(containerEl)
-			.setName("Reset to Default Colors")
-			.setDesc(
-				"Reset dice and number colors to classic red dice with white numbers"
-			)
-			.addButton((button) =>
-				button
-					.setButtonText("Reset Colors")
-					.setTooltip("Reset to classic red dice with white numbers")
-					.onClick(async () => {
-						this.plugin.settings.diceColor =
-							DEFAULT_SETTINGS.diceColor;
-						this.plugin.settings.numberColor =
-							DEFAULT_SETTINGS.numberColor;
-						await this.plugin.saveSettings();
-						await this.plugin.updateDiceColors();
-						this.display(); // Refresh the settings display
-					})
-			);
 	}
 }
 
