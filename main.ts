@@ -195,7 +195,7 @@ class Obsidian3dDiceSettingTab extends PluginSettingTab {
 		this.previewEl.textContent = "6";
 
 		// Color presets section
-		containerEl.createEl("h3", { text: "Color Presets" });
+		containerEl.createEl("h2", { text: "Color Presets" });
 		containerEl.createEl("p", {
 			text: "Quick color combinations for different dice themes",
 			cls: "setting-item-description",
